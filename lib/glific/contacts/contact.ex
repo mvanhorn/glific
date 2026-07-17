@@ -131,6 +131,7 @@ defmodule Glific.Contacts.Contact do
   def changeset(contact, attrs) do
     contact
     |> cast(attrs, @required_fields ++ @optional_fields)
+    |> normalize_phone()
     |> validate_required(@required_fields)
     |> validate_fields_map()
     |> unique_constraint([:phone, :organization_id])
@@ -175,6 +176,16 @@ defmodule Glific.Contacts.Contact do
   end
 
   defp validate_fields_map(changeset), do: changeset
+
+  @spec normalize_phone(Ecto.Changeset.t()) :: Ecto.Changeset.t()
+  defp normalize_phone(%{changes: %{phone: phone}} = changeset) do
+    case Glific.Contacts.parse_phone_number(phone) do
+      {:ok, phone} -> put_change(changeset, :phone, phone)
+      {:error, _reason} -> changeset
+    end
+  end
+
+  defp normalize_phone(changeset), do: changeset
 
   @spec validate_field_value(map()) :: :ok | {:error, String.t()}
   defp validate_field_value(%{} = value) do

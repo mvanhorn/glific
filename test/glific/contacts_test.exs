@@ -238,6 +238,17 @@ defmodule Glific.ContactsTest do
       assert contact.language_id == organization.default_language_id
     end
 
+    test "create_contact/1 does not duplicate canonical phone numbers",
+         %{organization_id: _organization_id} = attrs do
+      attrs = Map.merge(attrs, @valid_attrs)
+
+      assert {:ok, %Contact{phone: "918888800042"}} =
+               Contacts.create_contact(Map.put(attrs, :phone, "918888800042"))
+
+      assert {:error, %Ecto.Changeset{}} =
+               Contacts.create_contact(Map.put(attrs, :phone, "+918888800042"))
+    end
+
     test "create_contact/1 with language id creates a contact",
          %{organization_id: _organization_id} = attrs do
       {:ok, language} = Repo.fetch_by(Language, %{locale: "hi"})
